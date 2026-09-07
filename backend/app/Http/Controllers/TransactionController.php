@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Carbon\Carbon;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class TransactionController extends Controller
 {
@@ -60,5 +62,27 @@ class TransactionController extends Controller
         $transaction = $request->user()->transactions()->findOrFail($transaction);
 
         return response()->json(['transaction' => $transaction]);
+    }
+
+    public function statement(Request $request): Response
+    {
+        $query = $request->user()->transactions()->latest();
+
+        $from = $request->filled('from') ? Carbon::parse($request->get('from'))->startOfDay() : now()->startOfMonth();
+        $to = $request->filled('to') ? Carbon::parse($request->get('to'))->endOfDay() : now()->endOfDay();
+        $query->whereBetween('created_at', [$from, $to]);
+
+        $transactions = $query->get();
+        $wallet = $request->user()->wallet;
+
+        $pdf = Pdf::loadView('pdf.statement', [
+            'user' => $request->user(),
+            'transactions' => $transactions,
+            'wallet' => $wallet,
+            'from' => $from,
+            'to' => $to,
+        ]);
+
+        return $pdf->download('statement-'.now()->format('Ymd-His').'.pdf');
     }
 }

@@ -111,4 +111,32 @@ class InvestmentController extends Controller
             'investment' => $investment->fresh()->load('plan'),
         ]);
     }
+
+    public function topUp(Request $request, Investment $investment): JsonResponse
+    {
+        $validated = $request->validate([
+            'amount' => ['required', 'numeric', 'min:1'],
+        ]);
+
+        try {
+            $investment = $this->investmentService->topUp(
+                $request->user()->id,
+                $investment->id,
+                (float) $validated['amount']
+            );
+
+            $this->logActivity(
+                'investment_top_up',
+                "Topped up investment {$investment->reference} by {$validated['amount']}",
+                ['investment_id' => $investment->id, 'amount' => $validated['amount']]
+            );
+
+            return response()->json([
+                'message' => 'Investment topped up successfully.',
+                'investment' => $investment,
+            ]);
+        } catch (\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
 }

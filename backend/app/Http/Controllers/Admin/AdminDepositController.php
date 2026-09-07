@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\DepositConfirmedMail;
 use App\Models\Deposit;
 use App\Models\Notification;
+use App\Services\ReferralService;
 use App\Services\WalletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Mail;
 
 class AdminDepositController extends Controller
 {
-    public function __construct(private WalletService $walletService)
+    public function __construct(private WalletService $walletService, private ReferralService $referralService)
     {
     }
 
@@ -41,6 +42,8 @@ class AdminDepositController extends Controller
             "Deposit {$deposit->reference} via {$deposit->method}",
             $deposit->reference
         );
+
+        $this->referralService->payDepositCommission($deposit->user, $deposit->amount);
 
         $deposit->update([
             'status' => Deposit::STATUS_COMPLETED,

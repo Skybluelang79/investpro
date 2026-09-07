@@ -48,7 +48,10 @@ import { Investment, InvestmentPlan } from '../../core/models';
               <td><span class="badge" [ngClass]="'badge-' + badgeClass(inv.status)">{{ inv.status }}</span></td>
               <td class="small">{{ inv.ends_at ? (inv.ends_at | date: 'mediumDate') : '-' }}</td>
               <td>
-                <button *ngIf="inv.status === 'active'" class="btn btn-xs btn-danger" (click)="cancelInvestment(inv)">Cancel</button>
+                <div class="row-actions" *ngIf="inv.status === 'active'">
+                  <button class="btn btn-xs btn-outline" (click)="topUp(inv)">Top up</button>
+                  <button class="btn btn-xs btn-danger" (click)="cancelInvestment(inv)">Cancel</button>
+                </div>
               </td>
             </tr>
             <tr *ngIf="investments.data.length === 0"><td colspan="8" class="empty">No investments yet.</td></tr>
@@ -75,6 +78,25 @@ import { Investment, InvestmentPlan } from '../../core/models';
         </div>
       </div>
     </div>
+
+    <div class="modal-backdrop" *ngIf="topUpTarget">
+      <div class="modal card">
+        <h3>Top up {{ topUpTarget.reference }}</h3>
+        <p class="muted small mb-2">{{ topUpTarget.plan?.name }} &middot; current daily profit {{ api.money(topUpTarget.daily_profit) }}</p>
+
+        <div class="field">
+          <label>Additional amount</label>
+          <input class="input mono" type="number" [(ngModel)]="topUpAmount" name="topUpAmount" min="1" />
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-outline" (click)="topUpTarget = null; topUpAmount = null">Cancel</button>
+          <button class="btn btn-primary" (click)="confirmTopUp()" [disabled]="!topUpAmount || topUpAmount <= 0 || toppingUp">
+            {{ toppingUp ? 'Topping up...' : 'Confirm top up' }}
+          </button>
+        </div>
+      </div>
+    </div>
   `,
   styles: [`
     .page-title { font-size: 20px; font-weight: 800; }
@@ -86,6 +108,7 @@ import { Investment, InvestmentPlan } from '../../core/models';
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
     .modal { width: 100%; max-width: 380px; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+    .row-actions { display: flex; gap: 6px; }
   `],
 })
 export class InvestmentsComponent {
@@ -97,6 +120,9 @@ export class InvestmentsComponent {
   selected?: InvestmentPlan | null;
   amount: number | null = null;
   saving = false;
+  topUpTarget?: Investment | null;
+  topUpAmount: number | null = null;
+  toppingUp = false;
 
   ngOnInit(): void {
     this.api.get<{ plans: InvestmentPlan[] }>('/plans').subscribe((res) => (this.plans = res.plans));
@@ -132,6 +158,26 @@ export class InvestmentsComponent {
       case 'completed': return 'success';
       default: return 'danger';
     }
+  }
+
+  topUp(inv: Investment): void {
+    this.topUpTarget = inv;
+    this.topUpAmount = null;
+  }
+
+  confirmTopUp(): void {
+    if (!this.topUpTarget || !this.topUpAmount || this.topUpAmount <= 0) return;
+    this.toppingUp = true;
+    this.api.post<{ message: string }>(`/investments/${this.topUpTarget.id}/top-up`, { amount: this.topUpAmount }).subscribe({
+      next: (res) => {
+        this.toast.success(res.message);
+        this.topUpTarget = null;
+        this.topUpAmount = null;
+        this.toppingUp = false;
+        this.ngOnInit();
+      },
+      error: (err) => { this.toppingUp = false; this.toast.error(err.error?.message ?? 'Top-up failed.'); },
+    });
   }
 
   cancelInvestment(inv: Investment): void {

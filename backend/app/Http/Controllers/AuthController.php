@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\WelcomeMail;
 use App\Models\Wallet;
 use App\Models\Notification;
+use App\Services\ReferralService;
 use App\Services\WalletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,10 +18,7 @@ class AuthController extends Controller
 {
     use LogsActivity;
 
-    private const REFERRAL_BONUS = 10;
-    private const NEW_USER_REFERRAL_BONUS = 5;
-
-    public function __construct(private WalletService $walletService)
+    public function __construct(private WalletService $walletService, private ReferralService $referralService)
     {
     }
 
@@ -45,28 +43,34 @@ class AuthController extends Controller
             'phone' => $validated['phone'] ?? null,
             'referral_code' => strtoupper(substr(md5(uniqid((string) mt_rand(), true)), 0, 8)),
             'referred_by' => $referrerId,
+            'referral_tier' => 'bronze',
+            'referral_commission_percent' => ReferralService::commissionPercentFor('bronze'),
         ]);
 
         $this->walletService->getOrCreate($user->id);
 
         if ($referrerId) {
-            $this->walletService->creditBonus(
-                $referrerId,
-                self::REFERRAL_BONUS,
-                'Referral reward for inviting '.$user->name,
-                WalletService::reference('REF')
-            );
+            $this->referralService->awardSignupBonus($user, 10);
+
+            $referrer = \App\Models\User::find($referrerId);
+            if ($referrer) {
+                $newTier = ReferralService::tierFor($referrer);
+                $referrer->update([
+                    'referral_tier' => $newTier,
+                    'referral_commission_percent' => ReferralService::commissionPercentFor($newTier),
+                ]);
+            }
 
             Notification::create([
                 'user_id' => $referrerId,
                 'title' => 'Referral bonus earned',
-                'message' => 'You earned a referral bonus of '.number_format(self::REFERRAL_BONUS, 2).' for inviting '.$user->name.'.',
+                'message' => 'You earned a referral bonus of 10.00 for inviting '.$user->name.'.',
                 'type' => 'success',
             ]);
 
             $this->walletService->creditBonus(
                 $user->id,
-                self::NEW_USER_REFERRAL_BONUS,
+                5,
                 'Referral signup bonus',
                 WalletService::reference('REF')
             );
@@ -74,7 +78,7 @@ class AuthController extends Controller
             Notification::create([
                 'user_id' => $user->id,
                 'title' => 'Welcome bonus credited',
-                'message' => 'You received a referral signup bonus of '.number_format(self::NEW_USER_REFERRAL_BONUS, 2).'.',
+                'message' => 'You received a referral signup bonus of 5.00.',
                 'type' => 'success',
             ]);
         }

@@ -1,8 +1,9 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { ApiService } from '../../core/services/api.service';
+import { I18nService } from '../../core/services/i18n.service';
 import { NotificationItem } from '../../core/models';
 import { ToastsComponent } from '../components/toasts.component';
 import { ThemeToggleComponent } from '../components/theme-toggle.component';
@@ -143,42 +144,69 @@ export class LayoutComponent {
   private auth = inject(AuthService);
   private api = inject(ApiService);
   private router = inject(Router);
+  private i18n = inject(I18nService);
 
   sidebarOpen = false;
   unread = 0;
   user = this.auth.user;
 
-  navItems: NavItem[] = [
-    { label: 'Dashboard', route: '/dashboard', icon: '&#9639;' },
-    { label: 'Portfolio', route: '/portfolio', icon: '&#9638;' },
-    { label: 'Plans', route: '/plans', icon: '&#9733;' },
-    { label: 'Investments', route: '/investments', icon: '&#9650;' },
-    { label: 'Wallet', route: '/wallet', icon: '&#128176;' },
-    { label: 'Deposit', route: '/deposits', icon: '&#10133;' },
-    { label: 'Transactions', route: '/transactions', icon: '&#8646;' },
-    { label: 'Withdraw', route: '/withdrawals', icon: '&#10134;' },
-    { label: 'Referrals', route: '/referrals', icon: '&#128101;' },
-    { label: 'Activity', route: '/activity', icon: '&#128200;' },
-    { label: 'Security', route: '/security', icon: '&#128274;' },
-    { label: 'Notifications', route: '/notifications', icon: '&#128276;' },
-    { label: 'KYC', route: '/kyc', icon: '&#10003;' },
-    { label: 'Profile', route: '/profile', icon: '&#9679;' },
-  ];
-
-  get initials(): string {
-    const name = this.user?.name ?? '?';
-    return name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
-  }
+  navItems: NavItem[] = [];
+  private pollTimer?: ReturnType<typeof setInterval>;
 
   ngOnInit(): void {
     this.auth.user$.subscribe((u) => (this.user = u));
 
+    this.buildNav();
+    this.subscribeLanguage();
+
     if (this.user) {
-      this.api.get<{ unread_count: number }>('/notifications/unread-count').subscribe({
-        next: (res) => (this.unread = res.unread_count),
-        error: () => undefined,
-      });
+      this.refreshUnread();
+      this.pollTimer = setInterval(() => this.refreshUnread(), 30000);
     }
+  }
+
+  ngOnDestroy(): void {
+    if (this.pollTimer) clearInterval(this.pollTimer);
+  }
+
+  private refreshUnread(): void {
+    this.api.get<{ unread_count: number }>('/notifications/unread-count').subscribe({
+      next: (res) => (this.unread = res.unread_count),
+      error: () => undefined,
+    });
+  }
+
+  private subscribeLanguage(): void {
+    this.i18n.change$.subscribe(() => this.buildNav());
+  }
+
+  private buildNav(): void {
+    this.navItems = [
+      { label: this.t('dashboard'), route: '/dashboard', icon: '&#9639;' },
+      { label: this.t('portfolio'), route: '/portfolio', icon: '&#9638;' },
+      { label: this.t('plans'), route: '/plans', icon: '&#9733;' },
+      { label: this.t('investments'), route: '/investments', icon: '&#9650;' },
+      { label: this.t('wallet'), route: '/wallet', icon: '&#128176;' },
+      { label: this.t('deposit'), route: '/deposits', icon: '&#10133;' },
+      { label: this.t('transactions'), route: '/transactions', icon: '&#8646;' },
+      { label: this.t('withdraw'), route: '/withdrawals', icon: '&#10134;' },
+      { label: this.t('referrals'), route: '/referrals', icon: '&#128101;' },
+      { label: this.t('marketplace'), route: '/marketplace', icon: '&#8644;' },
+      { label: this.t('activity'), route: '/activity', icon: '&#128200;' },
+      { label: this.t('security'), route: '/security', icon: '&#128274;' },
+      { label: this.t('notifications'), route: '/notifications', icon: '&#128276;' },
+      { label: this.t('kyc'), route: '/kyc', icon: '&#10003;' },
+      { label: this.t('profile'), route: '/profile', icon: '&#9679;' },
+    ];
+  }
+
+  private t(key: string): string {
+    return this.i18n.translate(key);
+  }
+
+  get initials(): string {
+    const name = this.user?.name ?? '?';
+    return name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
   }
 
   logout(): void {

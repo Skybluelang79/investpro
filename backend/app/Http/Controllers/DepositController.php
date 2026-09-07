@@ -30,14 +30,20 @@ class DepositController extends Controller
             'amount' => ['required', 'numeric', 'min:1'],
             'method' => ['required', 'string', 'max:100'],
             'account_details' => ['nullable', 'array'],
+            'network' => ['nullable', 'string', 'max:20'],
         ]);
+
+        $accountDetails = $validated['account_details'] ?? null;
+        if (isset($validated['network'])) {
+            $accountDetails = array_merge($accountDetails ?? [], ['network' => strtoupper($validated['network'])]);
+        }
 
         $deposit = Deposit::create([
             'user_id' => $request->user()->id,
             'reference' => WalletService::reference('DEP'),
             'amount' => $validated['amount'],
             'method' => $validated['method'],
-            'account_details' => $validated['account_details'] ?? null,
+            'account_details' => $accountDetails,
             'status' => Deposit::STATUS_PENDING,
         ]);
 

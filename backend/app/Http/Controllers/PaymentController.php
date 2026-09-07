@@ -7,6 +7,7 @@ use App\Models\Deposit;
 use App\Models\Notification;
 use App\Models\Transaction;
 use App\Services\PaymentGateway\PaymentService;
+use App\Services\ReferralService;
 use App\Services\WalletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,7 @@ class PaymentController extends Controller
     public function __construct(
         private PaymentService $paymentService,
         private WalletService $walletService,
+        private ReferralService $referralService,
     ) {}
 
     public function createPayment(Request $request): JsonResponse
@@ -114,6 +116,8 @@ class PaymentController extends Controller
             "Deposit via {$validated['provider']} ({$deposit->reference})",
             $deposit->reference,
         );
+
+        $this->referralService->payDepositCommission($deposit->user, $deposit->amount);
 
         Notification::create([
             'user_id' => $deposit->user_id,
@@ -215,6 +219,8 @@ class PaymentController extends Controller
             "Deposit via {$provider} ({$deposit->reference})",
             $deposit->reference,
         );
+
+        $this->referralService->payDepositCommission($deposit->user, $deposit->amount);
 
         Notification::create([
             'user_id' => $deposit->user_id,

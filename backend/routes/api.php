@@ -20,6 +20,10 @@ use App\Http\Controllers\{
     PaymentController,
     SocialAuthController,
     TwoFactorController,
+    MarketplaceController,
+    FaqController,
+    CryptoController,
+    ReferralController,
 };
 
 /*
@@ -37,6 +41,13 @@ Route::prefix('v1')->group(function () {
 
     // Announcements (public)
     Route::get('announcements', [AnnouncementController::class, 'index']);
+
+    // FAQs (public)
+    Route::get('faqs', [FaqController::class, 'index']);
+
+    // Crypto deposit addresses (public)
+    Route::get('crypto/addresses', [CryptoController::class, 'addresses']);
+    Route::get('crypto/addresses/{network}', [CryptoController::class, 'address']);
 
     // Advertisements (public)
     Route::get('advertisements', [\App\Http\Controllers\AdvertisementController::class, 'index']);
@@ -83,26 +94,38 @@ Route::prefix('v1')->group(function () {
 
         // Investments
         Route::get('investments', [InvestmentController::class, 'index']);
-        Route::post('investments', [InvestmentController::class, 'store']);
+        Route::post('investments', [InvestmentController::class, 'store'])->middleware('throttle:investments');
         Route::get('investments/{investment}', [InvestmentController::class, 'show']);
-        Route::post('investments/{investment}/cancel', [InvestmentController::class, 'cancel']);
+        Route::post('investments/{investment}/cancel', [InvestmentController::class, 'cancel'])->middleware('throttle:investments');
+        Route::post('investments/{investment}/top-up', [InvestmentController::class, 'topUp'])->middleware('throttle:investments');
+
+        // Referrals
+        Route::get('referrals', [ReferralController::class, 'index']);
+
+        // Marketplace
+        Route::get('marketplace', [MarketplaceController::class, 'index']);
+        Route::get('marketplace/mine', [MarketplaceController::class, 'myListings']);
+        Route::post('marketplace', [MarketplaceController::class, 'store']);
+        Route::post('marketplace/{listing}/cancel', [MarketplaceController::class, 'cancel']);
+        Route::post('marketplace/{listing}/buy', [MarketplaceController::class, 'buy']);
 
         // Wallet
         Route::get('wallet', [WalletController::class, 'show']);
 
         // Deposits
         Route::get('deposits', [DepositController::class, 'index']);
-        Route::post('deposits', [DepositController::class, 'store']);
+        Route::post('deposits', [DepositController::class, 'store'])->middleware('throttle:wallet');
         Route::get('deposits/{deposit}', [DepositController::class, 'show']);
 
         // Withdrawals
         Route::get('withdrawals', [WithdrawalController::class, 'index']);
-        Route::post('withdrawals', [WithdrawalController::class, 'store']);
+        Route::post('withdrawals', [WithdrawalController::class, 'store'])->middleware('throttle:withdrawals');
         Route::get('withdrawals/{withdrawal}', [WithdrawalController::class, 'show']);
 
         // Transactions
         Route::get('transactions', [TransactionController::class, 'index']);
         Route::get('transactions/{transaction}', [TransactionController::class, 'show']);
+        Route::get('transactions/statement/pdf', [TransactionController::class, 'statement']);
 
         // Notifications
         Route::get('notifications', [NotificationController::class, 'index']);
@@ -115,8 +138,8 @@ Route::prefix('v1')->group(function () {
         Route::post('kyc', [KycController::class, 'store']);
 
         // Payments
-        Route::post('payments/create', [PaymentController::class, 'createPayment']);
-        Route::post('payments/verify', [PaymentController::class, 'verifyPayment']);
+        Route::post('payments/create', [PaymentController::class, 'createPayment'])->middleware('throttle:payments');
+        Route::post('payments/verify', [PaymentController::class, 'verifyPayment'])->middleware('throttle:payments');
 
         // Activity Log
         Route::get('activity/stats', [ActivityLogController::class, 'stats']);
@@ -176,6 +199,23 @@ Route::prefix('v1')->group(function () {
             Route::delete('advertisements/{advertisement}', [\App\Http\Controllers\Admin\AdminAdvertisementController::class, 'destroy']);
             Route::post('advertisements/{advertisement}/toggle-active', [\App\Http\Controllers\Admin\AdminAdvertisementController::class, 'toggleActive']);
             Route::get('advertisements/{advertisement}/stats', [\App\Http\Controllers\Admin\AdminAdvertisementController::class, 'stats']);
+
+            // FAQs
+            Route::get('faqs', [\App\Http\Controllers\Admin\AdminFaqController::class, 'index']);
+            Route::post('faqs', [\App\Http\Controllers\Admin\AdminFaqController::class, 'store']);
+            Route::put('faqs/{faq}', [\App\Http\Controllers\Admin\AdminFaqController::class, 'update']);
+            Route::delete('faqs/{faq}', [\App\Http\Controllers\Admin\AdminFaqController::class, 'destroy']);
+            Route::post('faq-categories', [\App\Http\Controllers\Admin\AdminFaqController::class, 'storeCategory']);
+
+            // Crypto deposit addresses
+            Route::get('crypto/addresses', [\App\Http\Controllers\Admin\AdminCryptoController::class, 'index']);
+            Route::put('crypto/addresses/{network}', [\App\Http\Controllers\Admin\AdminCryptoController::class, 'upsert']);
+
+            // System settings, health & backup
+            Route::get('system/settings', [\App\Http\Controllers\Admin\AdminSystemController::class, 'settings']);
+            Route::put('system/settings', [\App\Http\Controllers\Admin\AdminSystemController::class, 'updateSettings']);
+            Route::get('system/health', [\App\Http\Controllers\Admin\AdminSystemController::class, 'health']);
+            Route::post('system/backup', [\App\Http\Controllers\Admin\AdminSystemController::class, 'backup']);
         });
 
     });

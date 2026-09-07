@@ -13,6 +13,7 @@ class Wallet extends Model
         'user_id',
         'balance',
         'bonus',
+        'currency',
     ];
 
     protected function casts(): array

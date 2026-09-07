@@ -13,7 +13,10 @@ class Withdrawal extends Model
         'user_id',
         'reference',
         'amount',
+        'fee',
         'method',
+        'currency',
+        'auto_processed',
         'account_details',
         'status',
         'admin_note',
@@ -24,6 +27,8 @@ class Withdrawal extends Model
     {
         return [
             'amount' => 'float',
+            'fee' => 'float',
+            'auto_processed' => 'boolean',
             'account_details' => 'encrypted:array',
             'processed_at' => 'datetime',
         ];

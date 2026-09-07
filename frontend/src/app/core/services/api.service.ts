@@ -8,6 +8,21 @@ export class ApiService {
   private http = inject(HttpClient);
   private apiBase = environment.apiBaseUrl;
 
+  download(path: string, params?: Record<string, string | number | boolean | undefined | null>): Observable<Blob> {
+    let httpParams = new HttpParams();
+    if (params) {
+      for (const [key, value] of Object.entries(params)) {
+        if (value !== undefined && value !== null && value !== '') {
+          httpParams = httpParams.set(key, String(value));
+        }
+      }
+    }
+    return this.http.get(`${this.apiBase}${path}`, {
+      params: httpParams,
+      responseType: 'blob',
+    });
+  }
+
   get<T>(path: string, params?: Record<string, string | number | boolean | undefined | null>): Observable<T> {
     let httpParams = new HttpParams();
     if (params) {

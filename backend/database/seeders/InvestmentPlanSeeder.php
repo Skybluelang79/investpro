@@ -18,6 +18,8 @@ class InvestmentPlanSeeder extends Seeder
                 'interest_rate' => 0.50,
                 'duration_days' => 30,
                 'badge' => 'Beginner',
+                'compounds' => false,
+                'withdrawal_fee_percent' => 1,
             ],
             [
                 'name' => 'Growth Plan',
@@ -27,6 +29,8 @@ class InvestmentPlanSeeder extends Seeder
                 'interest_rate' => 1.25,
                 'duration_days' => 60,
                 'badge' => 'Popular',
+                'compounds' => true,
+                'withdrawal_fee_percent' => 0.75,
             ],
             [
                 'name' => 'Pro Plan',
@@ -36,6 +40,8 @@ class InvestmentPlanSeeder extends Seeder
                 'interest_rate' => 2.00,
                 'duration_days' => 90,
                 'badge' => 'Pro',
+                'compounds' => true,
+                'withdrawal_fee_percent' => 0.5,
             ],
             [
                 'name' => 'Elite Plan',
@@ -45,6 +51,8 @@ class InvestmentPlanSeeder extends Seeder
                 'interest_rate' => 3.00,
                 'duration_days' => 120,
                 'badge' => 'Elite',
+                'compounds' => true,
+                'withdrawal_fee_percent' => 0.5,
             ],
         ];
 

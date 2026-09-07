@@ -48,6 +48,7 @@ class InvestmentService
                 'current_value' => $amount,
                 'total_profit' => 0,
                 'daily_profit' => round($dailyProfit, 2),
+                'compounding' => (bool) $plan->compounds,
                 'status' => Investment::STATUS_ACTIVE,
                 'starts_at' => $now,
                 'ends_at' => $now->copy()->addDays($plan->duration_days),
@@ -57,11 +58,47 @@ class InvestmentService
             Notification::create([
                 'user_id' => $userId,
                 'title' => 'Investment started',
-                'message' => "Your {$plan->name} investment of ".number_format($amount, 2).' is now active.',
+                'message' => "Your {$plan->name} investment of ".number_format($amount, 2).' is now active.'.((bool) $plan->compounds ? ' Interest compounds.' : ''),
                 'type' => 'success',
             ]);
 
             return $investment->load('plan');
+        });
+    }
+
+    /**
+     * Add additional funds to an active investment, recomputing the daily profit.
+     */
+    public function topUp(int $userId, int $investmentId, float $amount): Investment
+    {
+        /** @var Investment $investment */
+        $investment = Investment::where('id', $investmentId)->where('user_id', $userId)->firstOrFail();
+
+        if ($investment->status !== Investment::STATUS_ACTIVE) {
+            throw new \RuntimeException('Only active investments can be topped up.');
+        }
+
+        /** @var InvestmentPlan $plan */
+        $plan = $investment->plan;
+
+        return DB::transaction(function () use ($investment, $plan, $amount) {
+            $this->walletService->debit($investment->user_id, $amount, 'investment', "Top-up on {$investment->reference} ({$plan->name})");
+
+            $newDaily = $amount * ($plan->interest_rate / 100);
+
+            $investment->amount += $amount;
+            $investment->current_value += $amount;
+            $investment->daily_profit = round($investment->daily_profit + $newDaily, 2);
+            $investment->save();
+
+            Notification::create([
+                'user_id' => $investment->user_id,
+                'title' => 'Investment topped up',
+                'message' => 'Added '.number_format($amount, 2)." to {$investment->reference}. New daily profit: ".number_format($investment->daily_profit, 2).'.',
+                'type' => 'success',
+            ]);
+
+            return $investment->fresh()->load('plan');
         });
     }
 
@@ -87,8 +124,17 @@ class InvestmentService
     public function accrue(Investment $investment): void
     {
         DB::transaction(function () use ($investment) {
-            $investment->current_value += $investment->daily_profit;
-            $investment->total_profit += $investment->daily_profit;
+            $isCompounding = (bool) $investment->compounding;
+
+            if ($isCompounding) {
+                $investment->current_value += $investment->daily_profit;
+                $investment->total_profit += $investment->daily_profit;
+                // Recompute daily profit on the new principal so interest compounds.
+                $investment->daily_profit = round($investment->current_value * ($investment->plan->interest_rate / 100), 2);
+            } else {
+                $investment->current_value += $investment->daily_profit;
+                $investment->total_profit += $investment->daily_profit;
+            }
             $investment->next_payout_at = now()->addDay();
 
             if ($investment->ends_at && now()->gte($investment->ends_at)) {
@@ -97,7 +143,7 @@ class InvestmentService
 
                 $this->walletService->credit(
                     $investment->user_id,
-                    $investment->amount,
+                    $investment->current_value,
                     'return',
                     "Return of capital on investment {$investment->reference} ({$investment->plan->name})",
                     $investment->reference
@@ -106,7 +152,7 @@ class InvestmentService
                 Notification::create([
                     'user_id' => $investment->user_id,
                     'title' => 'Investment completed',
-                    'message' => "Investment {$investment->reference} matured. Principal ".number_format($investment->amount, 2).' credited to your wallet.',
+                    'message' => "Investment {$investment->reference} matured. Total value ".number_format($investment->current_value, 2).' credited to your wallet.',
                     'type' => 'success',
                 ]);
 
@@ -121,7 +167,7 @@ class InvestmentService
                 } catch (\Throwable $e) {
                     Log::warning('Failed to send investment matured email: '.$e->getMessage());
                 }
-            } else {
+            } elseif (! $isCompounding) {
                 $this->walletService->credit(
                     $investment->user_id,
                     $investment->daily_profit,

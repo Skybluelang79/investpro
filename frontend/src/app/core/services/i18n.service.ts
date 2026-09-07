@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { Subject } from 'rxjs';
 
 export type SupportedLanguage = 'en' | 'es' | 'fr' | 'ar';
 
@@ -6,6 +7,7 @@ export type SupportedLanguage = 'en' | 'es' | 'fr' | 'ar';
 export class I18nService {
   private readonly STORAGE_KEY = 'investpro_language';
   private currentLanguage: SupportedLanguage = 'en';
+  readonly change$ = new Subject<SupportedLanguage>();
 
   private readonly translations: Record<SupportedLanguage, Record<string, string>> = {
     en: {
@@ -20,7 +22,11 @@ export class I18nService {
       security: 'Security',
       referrals: 'Referrals',
       activity: 'Activity',
-      plans: 'Plans'
+      plans: 'Plans',
+      portfolio: 'Portfolio',
+      transactions: 'Transactions',
+      kyc: 'KYC',
+      marketplace: 'Marketplace'
     },
     es: {
       dashboard: 'Panel',
@@ -34,7 +40,11 @@ export class I18nService {
       security: 'Seguridad',
       referrals: 'Referidos',
       activity: 'Actividad',
-      plans: 'Planes'
+      plans: 'Planes',
+      portfolio: 'Cartera',
+      transactions: 'Transacciones',
+      kyc: 'KYC',
+      marketplace: 'Mercado'
     },
     fr: {
       dashboard: 'Tableau de bord',
@@ -48,7 +58,11 @@ export class I18nService {
       security: 'Sécurité',
       referrals: 'Parrainages',
       activity: 'Activité',
-      plans: 'Plans'
+      plans: 'Plans',
+      portfolio: 'Portefeuille',
+      transactions: 'Transactions',
+      kyc: 'KYC',
+      marketplace: 'Marché'
     },
     ar: {
       dashboard: 'لوحة التحكم',
@@ -62,7 +76,11 @@ export class I18nService {
       security: 'الأمان',
       referrals: 'الإحالات',
       activity: 'النشاط',
-      plans: 'الخطط'
+      plans: 'الخطط',
+      portfolio: 'المحفظة',
+      transactions: 'المعاملات',
+      kyc: 'KYC',
+      marketplace: 'السوق'
     }
   };
 
@@ -77,6 +95,7 @@ export class I18nService {
     if (this.translations[lang]) {
       this.currentLanguage = lang;
       localStorage.setItem(this.STORAGE_KEY, lang);
+      this.change$.next(lang);
     }
   }
 

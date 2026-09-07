@@ -6,6 +6,7 @@ use App\Models\KycVerification;
 use App\Models\Withdrawal;
 use App\Models\Notification;
 use App\Services\WalletService;
+use App\Services\WithdrawalService;
 use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,11 +15,8 @@ use Illuminate\Support\Facades\DB;
 class WithdrawalController extends Controller
 {
     use LogsActivity;
-    private const MIN_WITHDRAWAL = 20;
-    private const MAX_WITHDRAWAL = 50000;
-    private const DAILY_WITHDRAWAL_LIMIT = 100000;
 
-    public function __construct(private WalletService $walletService)
+    public function __construct(private WalletService $walletService, private WithdrawalService $withdrawalService)
     {
     }
 
@@ -32,8 +30,9 @@ class WithdrawalController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'amount' => ['required', 'numeric', 'min:'.self::MIN_WITHDRAWAL, 'max:'.self::MAX_WITHDRAWAL],
+            'amount' => ['required', 'numeric', 'min:'.WithdrawalService::MIN_WITHDRAWAL, 'max:'.WithdrawalService::MAX_WITHDRAWAL],
             'method' => ['required', 'string', 'max:100'],
+            'currency' => ['sometimes', 'string', 'size:3'],
             'account_details' => ['required', 'array'],
         ]);
 
@@ -49,20 +48,23 @@ class WithdrawalController extends Controller
             ->whereDate('created_at', today())
             ->sum('amount');
 
-        if (($todayTotal + $validated['amount']) > self::DAILY_WITHDRAWAL_LIMIT) {
-            return response()->json([
-                'message' => 'Daily withdrawal limit of '.number_format(self::DAILY_WITHDRAWAL_LIMIT, 2).' reached. Try again tomorrow.',
-            ], 422);
+        if (($todayTotal + $validated['amount']) > 100000) {
+            return response()->json(['message' => 'Daily withdrawal limit of '.number_format(100000, 2).' reached. Try again tomorrow.'], 422);
         }
 
-        $reference = WalletService::reference('WDR');
+        $fee = $this->withdrawalService->feeFor($validated['amount']);
+        $totalDebit = $validated['amount'] + $fee;
+        $autoProcessed = WithdrawalService::shouldAutoApprove($validated['amount']);
 
-        $withdrawal = DB::transaction(function () use ($user, $validated, $reference) {
+        $reference = WalletService::reference('WDR');
+        $currency = strtoupper($validated['currency'] ?? 'USD');
+
+        $withdrawal = DB::transaction(function () use ($user, $validated, $reference, $totalDebit, $fee, $autoProcessed, $currency) {
             $this->walletService->debit(
                 $user->id,
-                $validated['amount'],
+                $totalDebit,
                 'withdrawal',
-                "Withdrawal request {$reference} via {$validated['method']}",
+                "Withdrawal request {$reference} via {$validated['method']}" . ($fee > 0 ? " (fee ".number_format($fee, 2).')' : ''),
                 $reference
             );
 
@@ -70,27 +72,35 @@ class WithdrawalController extends Controller
                 'user_id' => $user->id,
                 'reference' => $reference,
                 'amount' => $validated['amount'],
+                'fee' => $fee,
                 'method' => $validated['method'],
+                'currency' => $currency,
                 'account_details' => $validated['account_details'],
-                'status' => Withdrawal::STATUS_PENDING,
+                'auto_processed' => $autoProcessed,
+                'status' => $autoProcessed ? Withdrawal::STATUS_APPROVED : Withdrawal::STATUS_PENDING,
+                'processed_at' => $autoProcessed ? now() : null,
             ]);
         });
 
         Notification::create([
             'user_id' => $user->id,
-            'title' => 'Withdrawal requested',
-            'message' => 'Your withdrawal of '.number_format($validated['amount'], 2).' has been submitted. Funds have been held from your wallet pending approval.',
+            'title' => $autoProcessed ? 'Withdrawal approved' : 'Withdrawal requested',
+            'message' => $autoProcessed
+                ? 'Your withdrawal of '.number_format($validated['amount'], 2).' was automatically processed.'
+                : 'Your withdrawal of '.number_format($validated['amount'], 2).' has been submitted. Funds have been held from your wallet pending approval.',
             'type' => 'info',
         ]);
 
         $this->logActivity(
-            'withdrawal_created',
+            $autoProcessed ? 'withdrawal_auto_processed' : 'withdrawal_created',
             "Requested withdrawal of {$validated['amount']} via {$validated['method']}",
             ['withdrawal_id' => $withdrawal->id, 'amount' => $validated['amount'], 'method' => $validated['method']]
         );
 
         return response()->json([
-            'message' => 'Withdrawal requested. Funds held from wallet pending approval.',
+            'message' => $autoProcessed
+                ? 'Withdrawal approved and processed automatically.'
+                : 'Withdrawal requested. Funds held from wallet pending approval.',
             'withdrawal' => $withdrawal,
         ], 201);
     }

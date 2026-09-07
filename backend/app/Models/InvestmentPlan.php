@@ -20,6 +20,8 @@ class InvestmentPlan extends Model
         'duration_days',
         'badge',
         'is_active',
+        'compounds',
+        'withdrawal_fee_percent',
     ];
 
     protected function casts(): array
@@ -30,6 +32,8 @@ class InvestmentPlan extends Model
             'interest_rate' => 'float',
             'duration_days' => 'integer',
             'is_active' => 'boolean',
+            'compounds' => 'boolean',
+            'withdrawal_fee_percent' => 'float',
         ];
     }
 

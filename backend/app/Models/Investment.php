@@ -17,6 +17,7 @@ class Investment extends Model
         'current_value',
         'total_profit',
         'daily_profit',
+        'compounding',
         'status',
         'starts_at',
         'ends_at',
@@ -30,6 +31,7 @@ class Investment extends Model
             'current_value' => 'float',
             'total_profit' => 'float',
             'daily_profit' => 'float',
+            'compounding' => 'boolean',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'next_payout_at' => 'datetime',
@@ -49,5 +51,10 @@ class Investment extends Model
     public function plan(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(InvestmentPlan::class);
+    }
+
+    public function listing(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(\App\Models\MarketplaceListing::class, 'investment_id');
     }
 }

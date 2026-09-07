@@ -24,6 +24,8 @@ class AdminPlanController extends Controller
             'interest_rate' => ['required', 'numeric', 'min:0', 'max:100'],
             'duration_days' => ['required', 'integer', 'min:1'],
             'badge' => ['nullable', 'string', 'max:50'],
+            'compounds' => ['sometimes', 'boolean'],
+            'withdrawal_fee_percent' => ['sometimes', 'numeric', 'min:0', 'max:100'],
             'is_active' => ['sometimes', 'boolean'],
         ]);
 
@@ -42,6 +44,8 @@ class AdminPlanController extends Controller
             'interest_rate' => ['sometimes', 'numeric', 'min:0', 'max:100'],
             'duration_days' => ['sometimes', 'integer', 'min:1'],
             'badge' => ['nullable', 'string', 'max:50'],
+            'compounds' => ['sometimes', 'boolean'],
+            'withdrawal_fee_percent' => ['sometimes', 'numeric', 'min:0', 'max:100'],
             'is_active' => ['sometimes', 'boolean'],
         ]);
 

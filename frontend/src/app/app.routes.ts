@@ -10,6 +10,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/landing/landing.component').then((m) => m.LandingComponent),
   },
   {
+    path: 'faq',
+    loadComponent: () => import('./features/faq/faq.component').then((m) => m.FaqComponent),
+  },
+  {
     path: 'auth',
     loadChildren: () => import('./features/auth/auth.routes').then((m) => m.authRoutes),
   },
@@ -30,6 +34,7 @@ export const routes: Routes = [
       { path: 'profile', loadComponent: () => import('./features/profile/profile.component').then((m) => m.ProfileComponent) },
       { path: 'plans', loadComponent: () => import('./features/plans/plans.component').then((m) => m.PlansComponent) },
       { path: 'referrals', loadComponent: () => import('./features/referrals/referrals.component').then((m) => m.ReferralsComponent) },
+      { path: 'marketplace', loadComponent: () => import('./features/marketplace/marketplace.component').then((m) => m.MarketplaceComponent) },
       { path: 'activity', loadComponent: () => import('./features/activity/activity.component').then((m) => m.ActivityComponent) },
       { path: 'security', loadComponent: () => import('./features/security/security.component').then((m) => m.SecurityComponent) },
     ],
@@ -51,6 +56,9 @@ export const routes: Routes = [
       { path: 'reports', loadComponent: () => import('./admin/reports/admin-reports.component').then((m) => m.AdminReportsComponent) },
       { path: 'announcements', loadComponent: () => import('./admin/announcements/admin-announcements.component').then((m) => m.AdminAnnouncementsComponent) },
       { path: 'advertisements', loadComponent: () => import('./admin/advertisements/admin-advertisements.component').then((m) => m.AdminAdvertisementsComponent) },
+      { path: 'faq', loadComponent: () => import('./admin/faq/admin-faq.component').then((m) => m.AdminFaqComponent) },
+      { path: 'crypto', loadComponent: () => import('./admin/crypto/admin-crypto.component').then((m) => m.AdminCryptoComponent) },
+      { path: 'system', loadComponent: () => import('./admin/system/admin-system.component').then((m) => m.AdminSystemComponent) },
     ],
   },
   { path: '**', redirectTo: '' },

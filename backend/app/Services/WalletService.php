@@ -9,9 +9,16 @@ use Illuminate\Support\Str;
 
 class WalletService
 {
-    public function getOrCreate(int $userId): Wallet
+    public function getOrCreate(int $userId, string $currency = 'USD'): Wallet
     {
-        return Wallet::firstOrCreate(['user_id' => $userId], ['balance' => 0, 'bonus' => 0]);
+        $currency = strtoupper($currency);
+
+        $wallet = Wallet::where('user_id', $userId)->first();
+        if ($wallet && $wallet->currency !== $currency) {
+            throw new \RuntimeException("Wallet is denominated in {$wallet->currency} and cannot be changed to {$currency}.");
+        }
+
+        return Wallet::firstOrCreate(['user_id' => $userId], ['balance' => 0, 'bonus' => 0, 'currency' => $currency]);
     }
 
     public function lockWallet(int $userId): Wallet

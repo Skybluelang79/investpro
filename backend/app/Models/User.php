@@ -25,6 +25,8 @@ class User extends Authenticatable
         'is_active',
         'referral_code',
         'referred_by',
+        'referral_tier',
+        'referral_commission_percent',
         'email_verified_at',
         'google_id',
         'two_factor_secret',
@@ -90,6 +92,21 @@ class User extends Authenticatable
     public function referrer(): BelongsTo
     {
         return $this->belongsTo(self::class, 'referred_by');
+    }
+
+    public function referralCommissions(): HasMany
+    {
+        return $this->hasMany(ReferralCommission::class, 'referrer_id');
+    }
+
+    public function marketplaceListings(): HasMany
+    {
+        return $this->hasMany(MarketplaceListing::class, 'seller_id');
+    }
+
+    public function marketplaceTrades(): HasMany
+    {
+        return $this->hasMany(MarketplaceTrade::class, 'buyer_id');
     }
 
     public function getReferralsCountAttribute(): int

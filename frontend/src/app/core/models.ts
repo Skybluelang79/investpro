@@ -3,6 +3,7 @@ export interface Wallet {
   user_id: number;
   balance: number;
   bonus: number;
+  currency?: string;
 }
 
 export interface Kyc {
@@ -46,6 +47,8 @@ export interface InvestmentPlan {
   interest_rate: number;
   duration_days: number;
   badge?: string | null;
+  compounds?: boolean;
+  withdrawal_fee_percent?: number;
   is_active: boolean;
   investments_count?: number;
 }
@@ -63,6 +66,7 @@ export interface Investment {
   current_value: number;
   total_profit: number;
   daily_profit: number;
+  compounding?: boolean;
   status: InvestmentStatus;
   starts_at?: string | null;
   ends_at?: string | null;
@@ -198,4 +202,58 @@ export interface ReportData {
   new_investment_volume: number;
   referral_bonus_paid: number;
   transactions_by_type: { type: string; total: number; count: number }[];
+}
+
+export interface MarketplaceListing {
+  id: number;
+  investment_id: number;
+  seller_id: number;
+  asking_price: number;
+  current_value: number;
+  status: 'active' | 'sold' | 'cancelled';
+  investment?: Investment;
+  seller?: Pick<User, 'id' | 'name'>;
+  created_at?: string;
+}
+
+export interface Faq {
+  id: number;
+  faq_category_id?: number | null;
+  question: string;
+  answer: string;
+  is_active: boolean;
+  sort_order: number;
+  category?: { id: number; name: string } | null;
+}
+
+export interface FaqCategory {
+  id: number;
+  name: string;
+  sort_order: number;
+}
+
+export interface ReferralCommission {
+  id: number;
+  referrer_id: number;
+  referred_user_id: number;
+  amount: number;
+  source: 'signup' | 'deposit';
+  status: 'pending' | 'paid';
+  created_at?: string;
+}
+
+export interface ReferralData {
+  referral_code: string;
+  referral_tier: string;
+  referral_commission_percent: number;
+  referrals_count: number;
+  commissions_total: number;
+  referrals: { id: number; name: string; email: string; created_at?: string }[];
+  commissions: ReferralCommission[];
+}
+
+export interface CryptoAddress {
+  id: number;
+  network: string;
+  address: string;
 }

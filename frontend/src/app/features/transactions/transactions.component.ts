@@ -15,6 +15,7 @@ import { Transaction } from '../../core/models';
         <div class="muted small">Filter by type, search text, or date range</div>
       </div>
       <div class="filters-row">
+        <button class="btn btn-outline btn-sm" (click)="downloadStatement()">Download statement (PDF)</button>
         <input class="input" type="search" placeholder="Search description or reference" [(ngModel)]="search" (keyup.enter)="load()" />
         <select class="input filter" [(ngModel)]="type" (change)="load()">
           <option value="">All types</option>
@@ -153,6 +154,20 @@ export class TransactionsComponent {
   go(p: number): void {
     this.page = p;
     this.load();
+  }
+
+  downloadStatement(): void {
+    this.api.download('/transactions/statement/pdf', { from: this.from, to: this.to }).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'statement.pdf';
+        a.click();
+        window.URL.revokeObjectURL(url);
+      },
+      error: () => this.meta.total >= 0, // silent; error interceptor surfaces message
+    });
   }
 
   typeClass(type: string): string {

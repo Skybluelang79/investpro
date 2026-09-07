@@ -19,7 +19,7 @@ import { InvestmentPlan } from '../../core/models';
       <div class="card plan-card" *ngFor="let plan of plans">
         <div class="plan-head">
           <h3>{{ plan.name }}</h3>
-          <span *ngIf="plan.badge" class="badge badge-info">{{ plan.badge }}</span>
+          <span class="badge" [ngClass]="plan.compounds ? 'badge-success' : 'badge-muted'">{{ plan.compounds ? 'Compounding' : 'Paid daily' }}</span>
         </div>
         <p class="muted small">{{ plan.description }}</p>
         <div class="plan-meta">
@@ -30,13 +30,14 @@ import { InvestmentPlan } from '../../core/models';
           <div class="plan-full-width"><span class="muted small">Total Return</span><div class="mono percent-up">{{ plan.interest_rate * plan.duration_days | number:'1.0-1' }}%</div></div>
         </div>
         <button class="btn btn-primary btn-block" (click)="select(plan)">Invest Now</button>
+        <button class="btn btn-outline btn-block" (click)="simulate(plan)">ROI Calculator</button>
       </div>
     </div>
 
     <div class="modal-backdrop" *ngIf="selected" (click)="selected = null">
       <div class="modal card" (click)="$event.stopPropagation()">
         <h3>Invest in {{ selected.name }}</h3>
-        <p class="muted small mb-2">{{ selected.interest_rate }}% daily &middot; {{ selected.duration_days }} days &middot; {{ selected.interest_rate * selected.duration_days | number:'1.0-1' }}% total</p>
+        <p class="muted small mb-2">{{ selected.interest_rate }}% daily &middot; {{ selected.duration_days }} days &middot; {{ selected.interest_rate * selected.duration_days | number:'1.0-1' }}% total {{ selected.compounds ? '&middot; Compounding' : '' }}</p>
 
         <div class="field">
           <label>Amount (min {{ api.money(selected.min_amount) }})</label>
@@ -54,6 +55,30 @@ import { InvestmentPlan } from '../../core/models';
           <button class="btn btn-primary" type="button" (click)="invest()" [disabled]="!amount || amount < selected.min_amount || saving">
             {{ saving ? 'Investing...' : 'Confirm Investment' }}
           </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" *ngIf="simPlan" (click)="simPlan = null">
+      <div class="modal card" (click)="$event.stopPropagation()">
+        <h3>ROI Calculator — {{ simPlan.name }}</h3>
+        <p class="muted small mb-2">{{ simPlan.interest_rate }}% daily &middot; {{ simPlan.duration_days }} days</p>
+
+        <div class="field">
+          <label>Amount (min {{ api.money(simPlan.min_amount) }})</label>
+          <input class="input mono" type="number" [(ngModel)]="simAmount" name="simAmount" [min]="simPlan.min_amount" />
+        </div>
+
+        <div class="return-preview" *ngIf="simAmount && simAmount >= simPlan.min_amount">
+          <div class="return-row"><span class="muted small">Daily profit</span><span class="mono percent-up">+{{ api.money(simAmount * simPlan.interest_rate / 100) }}</span></div>
+          <div class="return-row"><span class="muted small">Daily profit (AER* incl. compounding)</span><span class="mono percent-up">+{{ api.money(compoundedProfit(simPlan, simAmount)) }}</span></div>
+          <div class="return-row"><span class="muted small">Profit over term</span><span class="mono percent-up">+{{ api.money(simpleProfit(simPlan, simAmount)) }}</span></div>
+          <div class="return-row"><span class="muted small">Compounded total</span><span class="mono bold">{{ api.money(compoundedTotal(simPlan, simAmount)) }}</span></div>
+          <div class="return-row" *ngIf="simPlan.withdrawal_fee_percent"><span class="muted small">Withdrawal fee ({{ simPlan.withdrawal_fee_percent }}%)</span><span class="mono percent-down">-{{ api.money(compoundedTotal(simPlan, simAmount) * simPlan.withdrawal_fee_percent / 100) }}</span></div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-outline" type="button" (click)="simPlan = null">Close</button>
         </div>
       </div>
     </div>
@@ -83,6 +108,8 @@ export class PlansComponent {
   selected?: InvestmentPlan | null;
   amount: number | null = null;
   saving = false;
+  simPlan?: InvestmentPlan | null;
+  simAmount: number | null = null;
 
   ngOnInit(): void {
     this.api.get<{ plans: InvestmentPlan[] }>('/plans').subscribe((res) => (this.plans = res.plans));
@@ -91,6 +118,26 @@ export class PlansComponent {
   select(plan: InvestmentPlan): void {
     this.selected = plan;
     this.amount = plan.min_amount;
+  }
+
+  simulate(plan: InvestmentPlan): void {
+    this.simPlan = plan;
+    this.simAmount = plan.min_amount;
+  }
+
+  simpleProfit(plan: InvestmentPlan, amount: number): number {
+    return this.compoundedTotal(plan, amount) - amount;
+  }
+
+  compoundedTotal(plan: InvestmentPlan, amount: number): number {
+    if (plan.compounds) {
+      return amount * Math.pow(1 + plan.interest_rate / 100, plan.duration_days);
+    }
+    return amount * (1 + (plan.interest_rate * plan.duration_days) / 100);
+  }
+
+  compoundedProfit(plan: InvestmentPlan, amount: number): number {
+    return this.compoundedTotal(plan, amount) - amount;
   }
 
   invest(): void {

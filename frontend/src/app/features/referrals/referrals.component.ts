@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { ToastService } from '../../core/services/toast.service';
-import { DashboardData } from '../../core/models';
+import { DashboardData, ReferralData } from '../../core/models';
 
 @Component({
   selector: 'app-referrals',
@@ -17,7 +17,7 @@ import { DashboardData } from '../../core/models';
       </div>
     </div>
 
-    <div class="grid-2 mb-2">
+    <div class="grid-4 mb-2">
       <div class="card stat">
         <div class="stat-label muted">Total Referrals</div>
         <div class="stat-value">{{ referralsCount }}</div>
@@ -25,6 +25,14 @@ import { DashboardData } from '../../core/models';
       <div class="card stat">
         <div class="stat-label muted">Total Bonus Earned</div>
         <div class="stat-value mono">{{ api.money(bonusEarned) }}</div>
+      </div>
+      <div class="card stat">
+        <div class="stat-label muted">Referral Tier</div>
+        <div class="stat-value" style="text-transform: capitalize;">{{ referralTier ?? '-' }}</div>
+      </div>
+      <div class="card stat">
+        <div class="stat-label muted">Deposit Commission</div>
+        <div class="stat-value mono">{{ referralCommissionPercent ?? 0 }}%</div>
       </div>
     </div>
 
@@ -114,16 +122,30 @@ export class ReferralsComponent implements OnInit {
   shareLink = '';
   referralsCount = 0;
   bonusEarned = 0;
+  referralTier: string | null = null;
+  referralCommissionPercent: number | null = null;
   chartData: { month: string; referrals: number; bonus: number }[] = [];
   recentReferrals: { name: string; email: string; created_at?: string }[] = [];
   private maxChartValue = 1;
 
   ngOnInit(): void {
-    this.api.get<DashboardData>('/dashboard').subscribe({
+    this.api.get<ReferralData>('/referrals').subscribe({
       next: (res) => {
         this.referralCode = res.referral_code ?? null;
         this.referralsCount = res.referrals_count;
-        this.bonusEarned = res.referral_bonus_earned;
+        this.bonusEarned = res.commissions_total ?? 0;
+        this.referralTier = res.referral_tier ?? null;
+        this.referralCommissionPercent = res.referral_commission_percent ?? 0;
+        this.recentReferrals = res.referrals ?? [];
+        this.shareLink = this.referralCode
+          ? `${window.location.origin}/auth/register?referral=${this.referralCode}`
+          : '';
+      },
+      error: () => this.toast.error('Failed to load referral data.'),
+    });
+
+    this.api.get<DashboardData>('/dashboard').subscribe({
+      next: (res) => {
         this.chartData = res.referral_chart ?? [];
         if (this.chartData.length > 0) {
           this.maxChartValue = Math.max(
@@ -131,12 +153,8 @@ export class ReferralsComponent implements OnInit {
             1,
           );
         }
-        this.shareLink = this.referralCode
-          ? `${window.location.origin}/auth/register?referral=${this.referralCode}`
-          : '';
-        this.recentReferrals = (res as any).recent_referrals ?? [];
       },
-      error: () => this.toast.error('Failed to load referral data.'),
+      error: () => undefined,
     });
   }
 

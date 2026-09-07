@@ -88,6 +88,7 @@ class DashboardController extends Controller
             'referral_bonus_earned' => (float) $user->transactions()->where('type', Transaction::TYPE_BONUS)->sum('amount'),
             'referrals_count' => $user->referrals()->count(),
             'referral_code' => $user->referral_code,
+            'recent_referrals' => $user->referrals()->latest()->limit(5)->get(['id', 'name', 'email', 'created_at']),
             'referral_chart' => $referralChart,
             'total_balance' => (float) ($user->wallet?->balance ?? 0),
             'total_invested' => $totalInvested,

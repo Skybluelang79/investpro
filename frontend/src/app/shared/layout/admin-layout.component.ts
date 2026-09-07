@@ -107,6 +107,9 @@ export class AdminLayoutComponent {
     { label: 'Reports', route: '/admin/reports', icon: '&#128202;' },
     { label: 'Announcements', route: '/admin/announcements', icon: '&#128227;' },
     { label: 'Advertisements', route: '/admin/advertisements', icon: '&#128444;' },
+    { label: 'FAQ', route: '/admin/faq', icon: '&#10067;' },
+    { label: 'Crypto Addresses', route: '/admin/crypto', icon: '&#128181;' },
+    { label: 'System', route: '/admin/system', icon: '&#9881;' },
   ];
 
   logout(): void {

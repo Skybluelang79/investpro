@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use PragmaRx\Google2FA\Google2FA;
+use PragmaRX\Google2FA\Google2FA;
 
 class TwoFactorController extends Controller
 {
