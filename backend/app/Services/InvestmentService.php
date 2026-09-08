@@ -8,7 +8,7 @@ use App\Models\InvestmentPlan;
 use App\Models\Notification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
+use App\Jobs\SendEmailJob;
 
 class InvestmentService
 {
@@ -158,14 +158,17 @@ class InvestmentService
 
                 $user = $investment->user;
                 try {
-                    Mail::to($user->email)->send(new InvestmentMaturedMail(
-                        $user->name,
-                        $investment->reference,
-                        $investment->amount,
-                        $investment->total_profit
-                    ));
+                    $pref = $user->notificationPreference;
+                    if (!$pref || $pref->email_investment_matured) {
+                        SendEmailJob::dispatch($user->email, new InvestmentMaturedMail(
+                            $user->name,
+                            $investment->reference,
+                            $investment->amount,
+                            $investment->total_profit
+                        ));
+                    }
                 } catch (\Throwable $e) {
-                    Log::warning('Failed to send investment matured email: '.$e->getMessage());
+                    Log::warning('Failed to dispatch investment matured email: '.$e->getMessage());
                 }
             } elseif (! $isCompounding) {
                 $this->walletService->credit(

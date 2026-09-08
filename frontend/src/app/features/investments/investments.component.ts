@@ -39,21 +39,31 @@ import { Investment, InvestmentPlan } from '../../core/models';
             <tr><th>Reference</th><th>Plan</th><th>Amount</th><th>Value</th><th>Profit</th><th>Status</th><th>Ends</th></tr>
           </thead>
           <tbody>
-            <tr *ngFor="let inv of investments.data">
-              <td class="mono small">{{ inv.reference }}</td>
-              <td>{{ inv.plan?.name }}</td>
-              <td class="mono">{{ api.money(inv.amount) }}</td>
-              <td class="mono">{{ api.money(inv.current_value) }}</td>
-              <td class="mono percent-up">+{{ api.money(inv.total_profit) }}</td>
-              <td><span class="badge" [ngClass]="'badge-' + badgeClass(inv.status)">{{ inv.status }}</span></td>
-              <td class="small">{{ inv.ends_at ? (inv.ends_at | date: 'mediumDate') : '-' }}</td>
-              <td>
-                <div class="row-actions" *ngIf="inv.status === 'active'">
-                  <button class="btn btn-xs btn-outline" (click)="topUp(inv)">Top up</button>
-                  <button class="btn btn-xs btn-danger" (click)="cancelInvestment(inv)">Cancel</button>
-                </div>
-              </td>
-            </tr>
+            <ng-container *ngFor="let inv of investments.data">
+              <tr>
+                <td class="mono small">{{ inv.reference }}</td>
+                <td>{{ inv.plan?.name }}</td>
+                <td class="mono">{{ api.money(inv.amount) }}</td>
+                <td class="mono">{{ api.money(inv.current_value) }}</td>
+                <td class="mono percent-up">+{{ api.money(inv.total_profit) }}</td>
+                <td><span class="badge" [ngClass]="'badge-' + badgeClass(inv.status)">{{ inv.status }}</span></td>
+                <td class="small">{{ inv.ends_at ? (inv.ends_at | date: 'mediumDate') : '-' }}</td>
+                <td>
+                  <div class="row-actions" *ngIf="inv.status === 'active'">
+                    <button class="btn btn-xs btn-outline" (click)="topUp(inv)">Top up</button>
+                    <button class="btn btn-xs btn-danger" (click)="cancelInvestment(inv)">Cancel</button>
+                  </div>
+                </td>
+              </tr>
+              <tr *ngIf="inv.status === 'active'" class="progress-row">
+                <td colspan="8">
+                  <div class="progress-bar">
+                    <div class="progress-fill" [style.width.%]="getProgress(inv)"></div>
+                  </div>
+                  <div class="muted small">{{ getDaysRemaining(inv) }} days remaining</div>
+                </td>
+              </tr>
+            </ng-container>
             <tr *ngIf="investments.data.length === 0"><td colspan="8" class="empty">No investments yet.</td></tr>
           </tbody>
         </table>
@@ -109,6 +119,9 @@ import { Investment, InvestmentPlan } from '../../core/models';
     .modal { width: 100%; max-width: 380px; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
     .row-actions { display: flex; gap: 6px; }
+    .progress-row td { padding-top: 0; }
+    .progress-bar { height: 6px; background: var(--bg-soft, #1e293b); border-radius: 3px; overflow: hidden; margin: 8px 0 4px; }
+    .progress-fill { height: 100%; background: var(--primary, #6c5ce7); border-radius: 3px; transition: width 0.3s; }
   `],
 })
 export class InvestmentsComponent {
@@ -186,5 +199,19 @@ export class InvestmentsComponent {
       next: (res) => { this.toast.success(res.message); this.ngOnInit(); },
       error: (err) => this.toast.error(err.error?.message ?? 'Failed to cancel investment.'),
     });
+  }
+
+  getProgress(inv: Investment): number {
+    const start = new Date(inv.starts_at ?? 0).getTime();
+    const now = Date.now();
+    const duration = (inv.plan?.duration_days ?? 30) * 86400000;
+    return Math.min(100, ((now - start) / duration) * 100);
+  }
+
+  getDaysRemaining(inv: Investment): number {
+    const start = new Date(inv.starts_at ?? 0).getTime();
+    const now = Date.now();
+    const duration = (inv.plan?.duration_days ?? 30) * 86400000;
+    return Math.max(0, Math.ceil((duration - (now - start)) / 86400000));
   }
 }

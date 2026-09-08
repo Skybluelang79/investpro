@@ -93,7 +93,10 @@ export interface Withdrawal {
   user?: Pick<User, 'id' | 'name' | 'email'>;
   reference: string;
   amount: number;
+  fee?: number;
   method: string;
+  currency?: string;
+  auto_processed?: boolean;
   account_details: Record<string, unknown>;
   status: 'pending' | 'approved' | 'rejected';
   admin_note?: string | null;

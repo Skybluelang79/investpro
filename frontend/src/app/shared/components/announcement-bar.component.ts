@@ -14,13 +14,13 @@ interface Announcement {
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="announcement-bar" *ngIf="!dismissed && announcement">
+    <div class="announcement-bar" *ngIf="announcement">
       <div class="announcement-content">
         <span class="announcement-text">
           <strong *ngIf="announcement.title">{{ announcement.title }}:</strong>
           {{ announcement.message }}
         </span>
-        <button class="announcement-close" (click)="dismiss()" aria-label="Close announcement">
+        <button class="announcement-close" (click)="dismiss(announcement)" aria-label="Close announcement">
           &times;
         </button>
       </div>
@@ -81,31 +81,40 @@ export class AnnouncementBarComponent implements OnInit {
   private api = inject(ApiService);
 
   announcement: Announcement | null = null;
-  dismissed = false;
 
-  private readonly STORAGE_KEY = 'investpro_announcement_dismissed';
+  private readonly STORAGE_KEY = 'dismissed_announcements';
 
   ngOnInit(): void {
-    this.dismissed = localStorage.getItem(this.STORAGE_KEY) === 'true';
-    if (!this.dismissed) {
-      this.fetchLatest();
-    }
+    this.fetchAnnouncements();
   }
 
-  dismiss(): void {
-    this.dismissed = true;
-    localStorage.setItem(this.STORAGE_KEY, 'true');
+  dismiss(announcement: Announcement): void {
+    const dismissed = this.getDismissed();
+    dismissed.push(announcement.id);
+    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(dismissed));
+    this.announcement = null;
+    this.api.post(`/announcements/${announcement.id}/read`).subscribe({ error: () => {} });
   }
 
-  private fetchLatest(): void {
+  private fetchAnnouncements(): void {
     this.api.get<{ announcements: Announcement[] }>('/announcements').subscribe({
       next: (res) => {
-        const active = res.announcements ?? [];
+        const dismissed = this.getDismissed();
+        const active = (res.announcements ?? []).filter((a) => a.is_active && !dismissed.includes(a.id));
         if (active.length > 0) {
           this.announcement = active[0];
         }
       },
       error: () => {},
     });
+  }
+
+  private getDismissed(): number[] {
+    try {
+      const raw = localStorage.getItem(this.STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as number[]) : [];
+    } catch {
+      return [];
+    }
   }
 }

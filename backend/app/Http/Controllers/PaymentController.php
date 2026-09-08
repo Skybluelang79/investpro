@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendEmailJob;
 use App\Mail\DepositConfirmedMail;
 use App\Models\Deposit;
 use App\Models\Notification;
@@ -12,7 +13,6 @@ use App\Services\WalletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 
 class PaymentController extends Controller
 {
@@ -128,9 +128,12 @@ class PaymentController extends Controller
 
         $user = $deposit->user;
         try {
-            Mail::to($user->email)->send(new DepositConfirmedMail($user->name, $deposit->amount, $deposit->reference));
+            $pref = $user->notificationPreference;
+            if (!$pref || $pref->email_deposit_confirmed) {
+                SendEmailJob::dispatch($user->email, new DepositConfirmedMail($user->name, $deposit->amount, $deposit->reference));
+            }
         } catch (\Throwable $e) {
-            Log::warning('Failed to send deposit confirmation email: '.$e->getMessage());
+            Log::warning('Failed to dispatch deposit confirmation email: '.$e->getMessage());
         }
 
         return response()->json([
@@ -231,9 +234,12 @@ class PaymentController extends Controller
 
         $user = $deposit->user;
         try {
-            Mail::to($user->email)->send(new DepositConfirmedMail($user->name, $deposit->amount, $deposit->reference));
+            $pref = $user->notificationPreference;
+            if (!$pref || $pref->email_deposit_confirmed) {
+                SendEmailJob::dispatch($user->email, new DepositConfirmedMail($user->name, $deposit->amount, $deposit->reference));
+            }
         } catch (\Throwable $e) {
-            Log::warning('Failed to send deposit confirmation email: '.$e->getMessage());
+            Log::warning('Failed to dispatch deposit confirmation email: '.$e->getMessage());
         }
     }
 }

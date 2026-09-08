@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ApiService } from '../../core/services/api.service';
-import { Investment } from '../../core/models';
+import { Investment, DashboardData } from '../../core/models';
 
 @Component({
   selector: 'app-portfolio',
@@ -57,6 +57,38 @@ import { Investment } from '../../core/models';
           </div>
         </div>
       </div>
+
+      <div class="mt-2 grid-2">
+        <div class="card">
+          <h3 class="section-title mb-2">Investment by Plan</h3>
+          <div class="bar-chart" *ngIf="planBreakdown.length > 0">
+            <div class="bar-item" *ngFor="let item of planBreakdown">
+              <div class="bar-wrap">
+                <div class="bar" [style.height.%]="barHeight(item.amount, planMaxValue)">
+                  <span class="bar-value" title="{{ api.money(item.amount) }}">{{ api.money(item.amount) }}</span>
+                </div>
+              </div>
+              <div class="bar-label">{{ item.name }}</div>
+            </div>
+          </div>
+          <div *ngIf="planBreakdown.length === 0" class="empty">No investments yet.</div>
+        </div>
+
+        <div class="card">
+          <h3 class="section-title mb-2">Monthly Returns</h3>
+          <div class="bar-chart" *ngIf="monthlyReturns.length > 0">
+            <div class="bar-item" *ngFor="let item of monthlyReturns">
+              <div class="bar-wrap">
+                <div class="bar" [class.negative]="item.value < 0" [style.height.%]="barHeight(item.value, returnMaxValue)">
+                  <span class="bar-value" title="{{ api.money(item.value) }}">{{ api.money(item.value) }}</span>
+                </div>
+              </div>
+              <div class="bar-label">{{ item.month }}</div>
+            </div>
+          </div>
+          <div *ngIf="monthlyReturns.length === 0" class="empty">No return history yet.</div>
+        </div>
+      </div>
     </ng-container>
   `,
   styles: [`
@@ -70,14 +102,26 @@ import { Investment } from '../../core/models';
     .inv-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--card-border); }
     .inv-row:last-child { border-bottom: none; }
     .inv-right { text-align: right; }
+    .bar-chart { display: flex; gap: 8px; align-items: flex-end; height: 140px; overflow-x: auto; padding-bottom: 24px; }
+    .bar-item { display: flex; flex-direction: column; align-items: center; min-width: 48px; height: 100%; }
+    .bar-wrap { height: 100%; display: flex; align-items: flex-end; }
+    .bar { width: 24px; border-radius: 3px 3px 0 0; background: var(--primary); min-height: 4px; position: relative; }
+    .bar.negative { background: var(--danger, #ef4444); }
+    .bar-value { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--text-muted); white-space: nowrap; }
+    .bar-label { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 4px; }
   `],
 })
 export class PortfolioComponent {
   api = inject(ApiService);
   investments?: { data: Investment[] };
+  private dashboard?: DashboardData;
 
   ngOnInit(): void {
     this.api.get<{ data: Investment[] }>('/investments?per_page=100').subscribe((res) => (this.investments = res));
+    this.api.get<DashboardData>('/dashboard').subscribe({
+      next: (res) => (this.dashboard = res),
+      error: () => undefined,
+    });
   }
 
   get totalInvested(): number {
@@ -100,5 +144,30 @@ export class PortfolioComponent {
     }
     const total = this.totalInvested || 1;
     return [...byPlan.entries()].map(([name, amount]) => ({ name, percent: (amount / total) * 100 }));
+  }
+
+  get planBreakdown(): { name: string; amount: number }[] {
+    const byPlan = new Map<string, number>();
+    for (const inv of this.investments?.data ?? []) {
+      const name = inv.plan?.name ?? 'Unknown';
+      byPlan.set(name, (byPlan.get(name) ?? 0) + inv.amount);
+    }
+    return [...byPlan.entries()].map(([name, amount]) => ({ name, amount }));
+  }
+
+  get planMaxValue(): number {
+    return Math.max(...this.planBreakdown.map((b) => b.amount), 1);
+  }
+
+  get monthlyReturns(): { month: string; value: number }[] {
+    return this.dashboard?.chart ?? [];
+  }
+
+  get returnMaxValue(): number {
+    return Math.max(...this.monthlyReturns.map((m) => Math.abs(m.value)), 1);
+  }
+
+  barHeight(value: number, max: number): number {
+    return Math.max((Math.abs(value) / max) * 100, 4);
   }
 }

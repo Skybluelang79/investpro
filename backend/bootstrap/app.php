@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureAdmin::class,
             'audit.admin' => \App\Http\Middleware\AuditAdminActions::class,
+            'role' => \App\Http\Middleware\EnsureRole::class,
+            'permission' => \App\Http\Middleware\EnsurePermission::class,
+            'password.expiry' => \App\Http\Middleware\CheckPasswordExpiry::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

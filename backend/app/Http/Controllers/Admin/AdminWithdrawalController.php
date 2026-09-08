@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SendEmailJob;
 use App\Mail\WithdrawalApprovedMail;
 use App\Mail\WithdrawalRejectedMail;
 use App\Models\Notification;
@@ -12,7 +13,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 
 class AdminWithdrawalController extends Controller
 {
@@ -56,9 +56,12 @@ class AdminWithdrawalController extends Controller
 
         $user = $withdrawal->user;
         try {
-            Mail::to($user->email)->send(new WithdrawalApprovedMail($user->name, $withdrawal->amount, $withdrawal->reference));
+            $pref = $user->notificationPreference;
+            if (!$pref || $pref->email_withdrawal_approved) {
+                SendEmailJob::dispatch($user->email, new WithdrawalApprovedMail($user->name, $withdrawal->amount, $withdrawal->reference));
+            }
         } catch (\Throwable $e) {
-            Log::warning('Failed to send withdrawal approved email: '.$e->getMessage());
+            Log::warning('Failed to dispatch withdrawal approved email: '.$e->getMessage());
         }
 
         return response()->json(['message' => 'Withdrawal approved.', 'withdrawal' => $withdrawal->fresh()]);
@@ -95,14 +98,20 @@ class AdminWithdrawalController extends Controller
 
         $user = $withdrawal->user;
         try {
-            Mail::to($user->email)->send(new WithdrawalRejectedMail(
-                $user->name,
-                $withdrawal->amount,
-                $withdrawal->reference,
-                $withdrawal->admin_note ?? 'No reason provided'
-            ));
+            $pref = $user->notificationPreference;
+            if (!$pref || $pref->email_withdrawal_rejected) {
+                SendEmailJob::dispatch(
+                    $user->email,
+                    new WithdrawalRejectedMail(
+                        $user->name,
+                        $withdrawal->amount,
+                        $withdrawal->reference,
+                        $withdrawal->admin_note ?? 'No reason provided'
+                    )
+                );
+            }
         } catch (\Throwable $e) {
-            Log::warning('Failed to send withdrawal rejected email: '.$e->getMessage());
+            Log::warning('Failed to dispatch withdrawal rejected email: '.$e->getMessage());
         }
 
         return response()->json(['message' => 'Withdrawal rejected. Funds returned to wallet.', 'withdrawal' => $withdrawal->fresh()]);

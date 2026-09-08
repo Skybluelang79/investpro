@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             InvestmentPlanSeeder::class,
             AdminSeeder::class,
+            RoleSeeder::class,
         ]);
 
         $user = User::firstOrCreate(

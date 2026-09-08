@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendEmailJob;
 use App\Mail\PasswordResetMail;
 use App\Models\PasswordReset;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class PasswordResetController extends Controller
@@ -30,7 +30,11 @@ class PasswordResetController extends Controller
         ]);
 
         $record = PasswordReset::where('email', $request->email)->latest()->first();
-        Mail::to($request->email)->send(new PasswordResetMail($request->email, $record->code));
+        try {
+            SendEmailJob::dispatch($request->email, new PasswordResetMail($request->email, $record->code));
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Failed to dispatch password reset email: '.$e->getMessage());
+        }
 
         return response()->json(['message' => 'If the email exists, a reset code has been sent.']);
     }

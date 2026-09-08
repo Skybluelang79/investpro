@@ -26,7 +26,9 @@ export class I18nService {
       portfolio: 'Portfolio',
       transactions: 'Transactions',
       kyc: 'KYC',
-      marketplace: 'Marketplace'
+      marketplace: 'Marketplace',
+      support: 'Support',
+      notification_preferences: 'Notification Preferences'
     },
     es: {
       dashboard: 'Panel',
@@ -44,7 +46,9 @@ export class I18nService {
       portfolio: 'Cartera',
       transactions: 'Transacciones',
       kyc: 'KYC',
-      marketplace: 'Mercado'
+      marketplace: 'Mercado',
+      support: 'Soporte',
+      notification_preferences: 'Preferencias de notificación'
     },
     fr: {
       dashboard: 'Tableau de bord',
@@ -62,7 +66,9 @@ export class I18nService {
       portfolio: 'Portefeuille',
       transactions: 'Transactions',
       kyc: 'KYC',
-      marketplace: 'Marché'
+      marketplace: 'Marché',
+      support: 'Support',
+      notification_preferences: 'Préférences de notification'
     },
     ar: {
       dashboard: 'لوحة التحكم',
@@ -80,7 +86,9 @@ export class I18nService {
       portfolio: 'المحفظة',
       transactions: 'المعاملات',
       kyc: 'KYC',
-      marketplace: 'السوق'
+      marketplace: 'السوق',
+      support: 'الدعم',
+      notification_preferences: 'تفضيلات الإشعارات'
     }
   };
 

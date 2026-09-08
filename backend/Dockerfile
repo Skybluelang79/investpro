@@ -1,39 +1,9 @@
-FROM php:8.3-fpm-alpine AS base
-
-RUN apk add --no-cache \
-        curl \
-        oniguruma-dev \
-        libzip-dev \
-        icu-dev \
-        libpq-dev \
-    && docker-php-ext-install \
-        pdo_mysql \
-        pdo_pgsql \
-        mbstring \
-        bcmath \
-        pcntl \
-        opcache \
-        intl \
-    && docker-php-ext-enable opcache
-
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
-
-WORKDIR /var/www
-
+FROM php:8.2-cli
+RUN apt-get update && apt-get install -y git unzip libsqlite3-dev
+RUN docker-php-ext-install pdo_sqlite
+WORKDIR /var/www/html
+COPY composer.json composer.lock ./
+RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer && composer install --no-dev --no-scripts
 COPY . .
-
-RUN chmod +x docker-entrypoint.sh \
-    && mkdir -p \
-        storage/app/public \
-        storage/framework/cache/data \
-        storage/framework/sessions \
-        storage/framework/views \
-        storage/framework/testing \
-        storage/logs \
-        bootstrap/cache \
-    && composer install --no-interaction --prefer-dist --no-dev \
-    && chown -R www-data:www-data storage bootstrap/cache
-
+RUN php artisan key:generate --force || true
 EXPOSE 8000
-
-CMD ["./docker-entrypoint.sh"]

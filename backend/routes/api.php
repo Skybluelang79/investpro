@@ -24,6 +24,8 @@ use App\Http\Controllers\{
     FaqController,
     CryptoController,
     ReferralController,
+    PushSubscriptionController,
+    SessionController,
 };
 
 /*
@@ -145,8 +147,27 @@ Route::prefix('v1')->group(function () {
         Route::get('activity/stats', [ActivityLogController::class, 'stats']);
         Route::get('activity', [ActivityLogController::class, 'index']);
 
+        // Support tickets
+        Route::get('support/tickets', [\App\Http\Controllers\SupportTicketController::class, 'index']);
+        Route::post('support/tickets', [\App\Http\Controllers\SupportTicketController::class, 'store']);
+        Route::get('support/tickets/{ticket}', [\App\Http\Controllers\SupportTicketController::class, 'show']);
+        Route::post('support/tickets/{ticket}/reply', [\App\Http\Controllers\SupportTicketController::class, 'reply']);
+        Route::post('support/tickets/{ticket}/close', [\App\Http\Controllers\SupportTicketController::class, 'close']);
+
+        // Notification preferences
+        Route::get('notification-preferences', [\App\Http\Controllers\NotificationPreferenceController::class, 'show']);
+        Route::put('notification-preferences', [\App\Http\Controllers\NotificationPreferenceController::class, 'update']);
+
+        // Push notifications
+        Route::post('push/subscribe', [PushSubscriptionController::class, 'store']);
+        Route::post('push/unsubscribe', [PushSubscriptionController::class, 'destroy']);
+
+        // Session management
+        Route::get('sessions', [SessionController::class, 'index']);
+        Route::post('sessions/revoke-all', [SessionController::class, 'revokeAll']);
+
         // Admin
-        Route::prefix('admin')->middleware(['admin', 'audit.admin'])->group(function () {
+        Route::prefix('admin')->middleware(['admin', 'audit.admin', 'throttle:admin'])->group(function () {
             Route::get('dashboard', [\App\Http\Controllers\Admin\AdminDashboardController::class, 'index']);
             Route::get('reports', [\App\Http\Controllers\Admin\AdminReportController::class, 'index']);
 
@@ -216,6 +237,10 @@ Route::prefix('v1')->group(function () {
             Route::put('system/settings', [\App\Http\Controllers\Admin\AdminSystemController::class, 'updateSettings']);
             Route::get('system/health', [\App\Http\Controllers\Admin\AdminSystemController::class, 'health']);
             Route::post('system/backup', [\App\Http\Controllers\Admin\AdminSystemController::class, 'backup']);
+
+            // Support tickets (admin)
+            Route::get('support/tickets', [\App\Http\Controllers\Admin\AdminSupportTicketController::class, 'index']);
+            Route::post('support/tickets/{ticket}/assign', [\App\Http\Controllers\Admin\AdminSupportTicketController::class, 'assign']);
         });
 
     });

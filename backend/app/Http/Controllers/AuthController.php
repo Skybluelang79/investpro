@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendEmailJob;
 use App\Mail\WelcomeMail;
 use App\Models\Wallet;
 use App\Models\Notification;
@@ -10,7 +11,6 @@ use App\Services\WalletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use App\Traits\LogsActivity;
 use Illuminate\Validation\ValidationException;
 
@@ -93,9 +93,9 @@ class AuthController extends Controller
         $token = $user->createToken('auth')->plainTextToken;
 
         try {
-            Mail::to($user->email)->send(new WelcomeMail($user->name, $user->referral_code));
+            SendEmailJob::dispatch($user->email, new WelcomeMail($user->name, $user->referral_code));
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Failed to send welcome email: '.$e->getMessage());
+            \Illuminate\Support\Facades\Log::warning('Failed to dispatch welcome email: '.$e->getMessage());
         }
 
         return response()->json([

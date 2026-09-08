@@ -5,6 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\InvestmentPlan;
 use Illuminate\Http\JsonResponse;
 
+/**
+ * @OA\Info(
+ *     title="InvestPro API",
+ *     version="1.0.0",
+ *     @OA\Contact(email="support@investpro.com")
+ * )
+ */
 class PlanController extends Controller
 {
     public function index(): JsonResponse

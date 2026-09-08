@@ -39,5 +39,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('withdrawals', function (Request $request) {
             return Limit::perHour(30)->by($request->user()?->id ?: $request->ip());
         });
+
+        RateLimiter::for('admin', function (Request $request) {
+            return Limit::perMinute(30)->by($request->user()?->id ?: $request->ip());
+        });
     }
 }

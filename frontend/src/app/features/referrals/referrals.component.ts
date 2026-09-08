@@ -53,6 +53,15 @@ import { DashboardData, ReferralData } from '../../core/models';
       </div>
     </div>
 
+    <div class="card mb-2" *ngIf="referralTier">
+      <h3 class="section-title">Your Referral Tier</h3>
+      <div class="tier-badge" [ngClass]="tierClass">{{ referralTier | titlecase }}</div>
+      <div class="progress-bar">
+        <div class="progress-fill" [style.width.%]="tierProgress"></div>
+      </div>
+      <div class="muted small">{{ nextTier ? 'Earn ' + api.money(nextTierThreshold - bonusEarned) + ' in commissions to reach the next tier (' + (nextTier | titlecase) + ')' : 'You are at the highest tier!' }}</div>
+    </div>
+
     <div class="card mb-2" *ngIf="chartData.length > 0">
       <div class="stat-label muted mb-2">Referral Activity (Last 6 Months)</div>
       <div class="bar-chart">
@@ -112,6 +121,18 @@ import { DashboardData, ReferralData } from '../../core/models';
     .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
     .dot.green { background: #22c55e; }
     .dot.blue { background: #38bdf8; }
+    .section-title { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+    .tier-badge {
+      display: inline-block; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 14px; margin-bottom: 12px;
+      text-transform: capitalize;
+    }
+    .tier-badge.bronze { background: #7c5c3a; color: #fff; }
+    .tier-badge.silver { background: #a8a8a8; color: #fff; }
+    .tier-badge.gold { background: #f59e0b; color: #fff; }
+    .tier-badge.platinum { background: #10b981; color: #fff; }
+    .tier-badge.diamond { background: #6366f1; color: #fff; }
+    .progress-bar { height: 8px; background: var(--bg-soft, #1e293b); border-radius: 4px; overflow: hidden; margin: 0 0 8px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); border-radius: 4px; transition: width 0.3s; }
   `],
 })
 export class ReferralsComponent implements OnInit {
@@ -127,6 +148,14 @@ export class ReferralsComponent implements OnInit {
   chartData: { month: string; referrals: number; bonus: number }[] = [];
   recentReferrals: { name: string; email: string; created_at?: string }[] = [];
   private maxChartValue = 1;
+
+  private readonly TIERS: { name: string; threshold: number }[] = [
+    { name: 'bronze', threshold: 0 },
+    { name: 'silver', threshold: 100 },
+    { name: 'gold', threshold: 500 },
+    { name: 'platinum', threshold: 2000 },
+    { name: 'diamond', threshold: 10000 },
+  ];
 
   ngOnInit(): void {
     this.api.get<ReferralData>('/referrals').subscribe({
@@ -160,6 +189,34 @@ export class ReferralsComponent implements OnInit {
 
   barHeight(value: number): number {
     return Math.max((value / this.maxChartValue) * 100, 3);
+  }
+
+  get tierClass(): string {
+    const tier = (this.referralTier ?? '').toLowerCase();
+    return this.TIERS.some((t) => t.name === tier) ? tier : 'bronze';
+  }
+
+  get nextTier(): string | null {
+    for (const tier of this.TIERS) {
+      if (tier.threshold > this.bonusEarned) {
+        return tier.name;
+      }
+    }
+    return null;
+  }
+
+  get nextTierThreshold(): number {
+    const next = this.TIERS.find((t) => t.name === this.nextTier);
+    return next ? next.threshold : this.bonusEarned;
+  }
+
+  get tierProgress(): number {
+    const currentThreshold = [...this.TIERS].reverse().find((t) => t.threshold <= this.bonusEarned)?.threshold ?? 0;
+    const max = this.nextTier ? this.nextTierThreshold : currentThreshold;
+    if (!this.nextTier) return 100;
+    const span = max - currentThreshold;
+    if (span <= 0) return 100;
+    return Math.min(100, Math.max(0, ((this.bonusEarned - currentThreshold) / span) * 100));
   }
 
   async copyCode(): Promise<void> {

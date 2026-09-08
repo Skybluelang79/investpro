@@ -37,6 +37,8 @@ export const routes: Routes = [
       { path: 'marketplace', loadComponent: () => import('./features/marketplace/marketplace.component').then((m) => m.MarketplaceComponent) },
       { path: 'activity', loadComponent: () => import('./features/activity/activity.component').then((m) => m.ActivityComponent) },
       { path: 'security', loadComponent: () => import('./features/security/security.component').then((m) => m.SecurityComponent) },
+      { path: 'support', loadComponent: () => import('./features/support/support.component').then((m) => m.SupportComponent) },
+      { path: 'notification-preferences', loadComponent: () => import('./features/notification-preferences/notification-preferences.component').then((m) => m.NotificationPreferencesComponent) },
     ],
   },
   {

@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendEmailJob;
 use App\Mail\EmailVerificationMail;
 use App\Models\EmailVerification;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 
 class EmailVerificationController extends Controller
 {
@@ -84,6 +84,10 @@ class EmailVerificationController extends Controller
             'expires_at' => now()->addMinutes(15),
         ]);
 
-        Mail::to($email)->send(new EmailVerificationMail($code));
+        try {
+            SendEmailJob::dispatch($email, new EmailVerificationMail($code));
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Failed to dispatch email verification mail: '.$e->getMessage());
+        }
     }
 }

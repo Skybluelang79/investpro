@@ -197,6 +197,8 @@ export class LayoutComponent {
       { label: this.t('notifications'), route: '/notifications', icon: '&#128276;' },
       { label: this.t('kyc'), route: '/kyc', icon: '&#10003;' },
       { label: this.t('profile'), route: '/profile', icon: '&#9679;' },
+      { label: this.t('support'), route: '/support', icon: '&#128172;' },
+      { label: this.t('notification_preferences'), route: '/notification-preferences', icon: '&#128194;' },
     ];
   }
 

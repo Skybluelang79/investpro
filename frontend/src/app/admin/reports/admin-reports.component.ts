@@ -75,10 +75,10 @@ import { ReportData, InvestmentPlan } from '../../core/models';
     <div class="card mt-2">
       <h3 class="section-title mb-2">Export Reports</h3>
       <div class="export-buttons">
-        <button class="btn btn-outline" (click)="exportUsers()">Export Users</button>
-        <button class="btn btn-outline" (click)="exportTransactions()">Export Transactions</button>
-        <button class="btn btn-outline" (click)="exportInvestments()">Export Investments</button>
-        <button class="btn btn-outline" (click)="exportDeposits()">Export Deposits</button>
+        <button class="btn btn-outline" (click)="exportUsers()">Export Users CSV</button>
+        <button class="btn btn-outline" (click)="exportTransactions()">Export Transactions CSV</button>
+        <button class="btn btn-outline" (click)="exportInvestments()">Export Investments CSV</button>
+        <button class="btn btn-outline" (click)="exportDeposits()">Export Deposits CSV</button>
       </div>
     </div>
   `,
@@ -138,18 +138,35 @@ export class AdminReportsComponent {
   }
 
   exportUsers(): void {
-    window.open('/api/admin/export/users', '_blank');
+    this.exportCsv('/admin/export/users', 'users');
   }
 
   exportTransactions(): void {
-    window.open('/api/admin/export/transactions', '_blank');
+    this.exportCsv('/admin/export/transactions', 'transactions');
   }
 
   exportInvestments(): void {
-    window.open('/api/admin/export/investments', '_blank');
+    this.exportCsv('/admin/export/investments', 'investments');
   }
 
   exportDeposits(): void {
-    window.open('/api/admin/export/deposits', '_blank');
+    this.exportCsv('/admin/export/deposits', 'deposits');
+  }
+
+  private exportCsv(path: string, filename: string): void {
+    this.api.download(path).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${filename}-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+        this.toast.success('Export downloaded.');
+      },
+      error: (err) => this.toast.error(err.error?.message ?? 'Export failed.'),
+    });
   }
 }

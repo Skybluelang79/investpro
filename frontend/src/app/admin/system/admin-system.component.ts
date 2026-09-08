@@ -48,7 +48,7 @@ import { ToastService } from '../../core/services/toast.service';
             </span>
             <span class="badge" [ngClass]="health?.db_ok ? 'badge-success' : 'badge-danger'">Database OK</span>
           </div>
-          <div class="muted small" *ngIf="health?.last_activity_at">Last activity: {{ health.last_activity_at | date: 'medium' }}</div>
+          <div class="muted small" *ngIf="health?.last_activity_at">Last activity: {{ health!.last_activity_at | date: 'medium' }}</div>
           <button class="btn btn-outline btn-sm mt-2" (click)="refreshHealth()">Refresh health</button>
         </div>
 

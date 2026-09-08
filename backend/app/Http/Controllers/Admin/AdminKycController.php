@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SendEmailJob;
 use App\Mail\KycApprovedMail;
 use App\Mail\KycRejectedMail;
 use App\Models\KycVerification;
@@ -10,7 +11,6 @@ use App\Models\Notification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 
 class AdminKycController extends Controller
 {
@@ -37,9 +37,12 @@ class AdminKycController extends Controller
 
         $user = $kyc->user;
         try {
-            Mail::to($user->email)->send(new KycApprovedMail($user->name));
+            $pref = $user->notificationPreference;
+            if (!$pref || $pref->email_kyc_approved) {
+                SendEmailJob::dispatch($user->email, new KycApprovedMail($user->name));
+            }
         } catch (\Throwable $e) {
-            Log::warning('Failed to send KYC approved email: '.$e->getMessage());
+            Log::warning('Failed to dispatch KYC approved email: '.$e->getMessage());
         }
 
         return response()->json(['message' => 'KYC approved.', 'kyc' => $kyc->fresh()]);
@@ -62,9 +65,12 @@ class AdminKycController extends Controller
 
         $user = $kyc->user;
         try {
-            Mail::to($user->email)->send(new KycRejectedMail($user->name, $validated['reason']));
+            $pref = $user->notificationPreference;
+            if (!$pref || $pref->email_kyc_rejected) {
+                SendEmailJob::dispatch($user->email, new KycRejectedMail($user->name, $validated['reason']));
+            }
         } catch (\Throwable $e) {
-            Log::warning('Failed to send KYC rejected email: '.$e->getMessage());
+            Log::warning('Failed to dispatch KYC rejected email: '.$e->getMessage());
         }
 
         return response()->json(['message' => 'KYC rejected.', 'kyc' => $kyc->fresh()]);
